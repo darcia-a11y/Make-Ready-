@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Make-Ready Checklist</title>
+<style>
+  :root {
+    --navy: #1B2A3A;
+    --amber: #F2A93B;
+    --paper: #EEF0F2;
+    --replace: #C1443B;
+    --repair: #D69A1F;
+    --border: #DCE1E7;
+    --text: #22303F;
+    --muted: #8792A0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--text);
+  }
+  input:focus, textarea:focus, button:focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 1px;
+  }
+  ::placeholder { color: #A8ADB5; }
+
+  .topbar { background: var(--navy); color: #fff; padding: 18px 16px 0 16px; position: sticky; top: 0; z-index: 10; }
+  .brand-row { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .brand-eyebrow { font-size: 11px; letter-spacing: 0.18em; font-weight: 700; color: var(--amber); }
+  .brand-title { font-size: 19px; font-weight: 800; letter-spacing: 0.02em; margin: 6px 0 14px 0; text-transform: uppercase; }
+  .tabs { display: flex; gap: 4px; }
+  .tab-btn {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: transparent; border: none; color: #9FB0C1; font-size: 13px; font-weight: 600;
+    padding: 10px 6px; border-bottom: 2px solid transparent; cursor: pointer;
+  }
+  .tab-btn.active { color: #fff; border-bottom-color: var(--amber); }
+
+  .content { padding: 14px; max-width: 640px; margin: 0 auto; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .status-banner {
+    font-size: 12px; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; display: none;
+  }
+  .status-banner.show { display: block; }
+  .status-banner.error { background: #FBEAEA; border: 1px solid #EFC2C0; color: #8A2E28; }
+  .status-banner.ok { background: #EAF4EE; border: 1px solid #BFE0CC; color: #2A5B3E; }
+
+  .editing-banner {
+    background: #EAF1FB; border: 1px solid #C6D9F1; color: #244B79; font-size: 12px; padding: 8px 12px;
+    border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .editing-banner button { background: none; border: none; color: #244B79; font-weight: 700; cursor: pointer; font-size: 12px; text-decoration: underline; }
+
+  .progress-wrap { margin: 4px 2px 14px 2px; }
+  .progress-label-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .progress-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--muted); }
+  .progress-pct { font-size: 11px; font-weight: 700; color: var(--navy); }
+  .progress-track { height: 6px; background: #D7DCE2; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--amber); transition: width 0.3s ease; }
+
+  .card { background: #fff; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden; }
+  .card-header-row { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--paper); font-size: 13px; font-weight: 700; }
+
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
+  .field-label { display: block; font-size: 10.5px; font-weight: 700; color: #6B7684; letter-spacing: 0.04em; margin-bottom: 4px; text-transform: uppercase; }
+  .field-input {
+    width: 100%; padding: 8px 9px; font-size: 13.5px; border: 1px solid #D7DCE2; border-radius: 6px;
+    color: var(--text); background: #FAFBFC; font-family: inherit;
+  }
+  .span-2 { grid-column: span 2; }
+  .appfolio-row { display: flex; align-items: center; gap: 8px; padding: 0 14px 14px 14px; cursor: pointer; }
+  .appfolio-row input { width: 16px; height: 16px; accent-color: var(--navy); }
+  .appfolio-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #3A4652; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 2px 4px 14px 4px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-swatch { width: 14px; height: 14px; border-radius: 4px; }
+  .legend-text { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+
+  .section-toggle {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 13px 14px;
+    background: #F7F8FA; border: none; border-bottom: 1px solid var(--paper); cursor: pointer; color: var(--navy);
+  }
+  .section-toggle-left { display: flex; align-items: center; gap: 8px; }
+  .chev { font-size: 12px; width: 14px; display: inline-block; }
+  .section-title { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+  .section-count { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .section-body { padding: 12px 14px 14px 14px; display: none; }
+  .section-body.open { display: block; }
+
+  .note-wrap { margin-bottom: 12px; }
+  .note-label { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; margin-bottom: 4px; text-transform: uppercase; }
+  .note-input { width: 100%; padding: 9px; font-size: 13px; border: 1px solid #D7DCE2; border-radius: 6px; resize: vertical; font-family: inherit; background: #FAFBFC; }
+
+  .photo-wrap { margin-bottom: 10px; }
+  .photo-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .add-photo-btn {
+    display: flex; align-items: center; gap: 5px; padding: 5px 10px; font-size: 11.5px; font-weight: 700;
+    color: var(--navy); background: #fff; border: 1px solid #D7DCE2; border-radius: 6px; cursor: pointer;
+  }
+  .photo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+  .photo-thumb-wrap { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  .photo-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-remove-btn {
+    position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%;
+    background: rgba(27,42,58,0.75); color: #fff; border: none; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; padding: 0; font-size: 11px; line-height: 1;
+  }
+
+  .item-divider { height: 1px; background: var(--paper); margin: 4px 0 6px 0; }
+  .item-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #F0F2F4; }
+  .item-label { font-size: 13px; color: #2C3948; line-height: 1.3; flex: 1; }
+  .item-label.bold { font-weight: 700; }
+  .chip-row { display: flex; gap: 6px; flex-shrink: 0; }
+  .chip {
+    padding: 5px 10px; border-radius: 6px; border: 1.5px solid; font-size: 11px; font-weight: 800; cursor: pointer;
+    background: #fff;
+  }
+
+  .appliance-row { padding: 10px 14px; border-bottom: 1px solid #F0F2F4; }
+  .appliance-name { font-size: 12.5px; font-weight: 700; color: var(--navy); margin-bottom: 6px; }
+  .appliance-grid { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+  .appliance-input { flex: 1; min-width: 70px; padding: 7px 8px; font-size: 12.5px; border: 1px solid #D7DCE2; border-radius: 6px; background: #FAFBFC; font-family: inherit; }
+  .appliance-input.year { max-width: 64px; }
+  .appliance-notes-input { width: 100%; padding: 7px 8px; font-size: 12.5px; border: 1px solid #D7DCE2; border-radius: 6px; background: #FAFBFC; font-family: inherit; }
+
+  .action-bar { display: flex; gap: 10px; margin-top: 6px; }
+  .btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn-secondary { background: #fff; border: 1.5px solid var(--navy); color: var(--navy); }
+  .btn-primary { background: var(--navy); border: 1.5px solid var(--navy); color: #fff; }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .autosave-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 10px; }
+
+  .empty-state { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 60px 20px; text-align: center; }
+  .empty-state-text { font-size: 14px; font-weight: 700; color: #5E6B78; margin: 0; }
+  .empty-state-sub { font-size: 12.5px; color: #9AA5B1; margin: 0; }
+
+  .record-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+  .record-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .record-title { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .record-sub { font-size: 12px; color: #5E6B78; margin-top: 2px; }
+  .record-meta { font-size: 11px; color: #9AA5B1; margin-top: 4px; }
+  .delete-btn { background: transparent; border: none; color: var(--replace); cursor: pointer; padding: 4px; font-size: 15px; }
+  .load-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; background: #F7F8FA; border: 1px solid var(--border); color: var(--navy); border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+
+  .refresh-row { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+  .refresh-btn { background: none; border: none; color: var(--navy); font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand-row"><span class="brand-eyebrow">PROPERTIES</span></div>
+  <h1 class="brand-title">Make-Ready Checklist</h1>
+  <div class="tabs">
+    <button class="tab-btn active" data-action="tab" data-tab="form">Checklist</button>
+    <button class="tab-btn" data-action="tab" data-tab="history">Saved (<span id="recordCount">0</span>)</button>
+  </div>
+</div>
+
+<div class="content">
+  <div id="statusBanner" class="status-banner"></div>
+
+  <div id="formView" class="view active">
+    <div id="editingBanner" class="editing-banner" style="display:none;">
+      <span id="editingText"></span>
+      <button data-action="new">Start a new unit instead</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-label-row">
+        <span class="progress-label">UNIT PROGRESS</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header-row">Unit Details</div>
+      <div class="field-grid">
+        <div>
+          <label class="field-label">Building #</label>
+          <input class="field-input" data-field="building" placeholder="—" />
+        </div>
+        <div>
+          <label class="field-label">Unit #</label>
+          <input class="field-input" data-field="unit" placeholder="—" />
+        </div>
+        <div class="span-2">
+          <label class="field-label">Property</label>
+          <input class="field-input" data-field="property" placeholder="—" />
+        </div>
+        <div class="span-2">
+          <label class="field-label">Make-Ready Completed</label>
+          <input class="field-input" type="date" data-field="completedDate" />
+        </div>
+      </div>
+      <label class="appfolio-row">
+        <input type="checkbox" data-field="inAppFolio" />
+        <span class="appfolio-label">IN APPFOLIO</span>
+      </label>
+    </div>
+
+    <div class="legend" id="legend"></div>
+
+    <div id="sectionsContainer"></div>
+
+    <div class="card">
+      <div class="card-header-row">Appliance Documentation</div>
+      <div id="appliancesContainer"></div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn btn-secondary" data-action="new">↺ Start new unit</button>
+      <button class="btn btn-primary" data-action="save" id="saveBtn">✓ Save checklist</button>
+    </div>
+    <p class="autosave-note">Saved checklists go to a shared database everyone on this link can see.</p>
+  </div>
+
+  <div id="historyView" class="view">
+    <div class="refresh-row"><button class="refresh-btn" data-action="refresh-history">Refresh</button></div>
+    <div id="historyContainer"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Paste the Web App URL you get after deploying Code.gs in Apps Script.
+  // See SETUP.md — step 3 gives you this URL.
+  var SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyfYrrDs5vTIzgtytdWcHnK4KeOeJvdD-5cAKAvd9zoYIZ_0bagihTpAg4sLyKmjbI/exec";
+
+  var STATUS_DEFS = [
+    { key: "replace", label: "Replace", color: "#C1443B" },
+    { key: "repair", label: "Repair", color: "#D69A1F" }
+  ];
+
+  var APPLIANCES = ["Stove", "Refrigerator", "Dish washer", "Microwave", "Heater", "A/C", "Water Heater"];
+
+  function slug(s) {
+    return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  }
+
+  function bathroomItems() {
+    return [
+      { label: "Floor covering" },
+      { label: "Walls/Tile Walls" },
+      { label: "Towel racks" },
+      { label: "Doors/stops" },
+      { label: "Ceiling lights" },
+      { label: "Exhaust fan" },
+      { label: "Bowl (clean and caulked)/Seat" },
+      { label: "Handle/flapper/bulb working" },
+      { label: "Counter" },
+      { label: "Sinks/faucets/drains" },
+      { label: "Mirror" },
+      { label: "Tub/Shower (clean and caulk)" },
+      { label: "Tub floor" },
+      { label: "Tub faucet/drain" },
+      { label: "Cabinets/Closets" },
+      { label: "Doors", level: 1 },
+      { label: "Shelves/Drawers (clean and tracks)", level: 1 },
+      { label: "Medicine Cabinet" },
+      { label: "Under sink" },
+      { label: "GFI Switch Test" }
+    ];
+  }
+
+  var SECTIONS = [
+    {
+      id: "kitchen", title: "Kitchen",
+      items: [
+        { label: "Flooring" }, { label: "Walls" }, { label: "Ceiling - lights" },
+        { label: "Stove (clean)", bold: true },
+        { label: "Controls/Heating elements", level: 1 },
+        { label: "Burners – drip pans", level: 2 },
+        { label: "Racks/Broiler Pans", level: 2 },
+        { label: "Door seal/latch", level: 2 },
+        { label: "Hood filter/clean", level: 2 },
+        { label: "Fan/light", level: 2 },
+        { label: "Anti-tip piece", level: 2 },
+        { label: "Time Set", level: 2 },
+        { label: "Counter top" }, { label: "Sinks/Faucet" }, { label: "Drains/Disposal" },
+        { label: "Dishwasher" },
+        { label: "Controls", level: 1 },
+        { label: "Inside", level: 1 }
+      ]
+    },
+    {
+      id: "kitchenContinued", title: "Kitchen (Continued)",
+      items: [
+        { label: "Cabinets", bold: true },
+        { label: "Doors", level: 1 },
+        { label: "Shelves/Drawers", level: 1 },
+        { label: "Shelving secure and in place", level: 1 },
+        { label: "Shelf rollers aligned/smooth", level: 1 },
+        { label: "Under sink", level: 1 },
+        { label: "Wall plates", level: 1 },
+        { label: "Refrigerator/Outside clean", bold: true },
+        { label: "Refrigerator/Inside clean", bold: true },
+        { label: "Water supply secure and on" },
+        { label: "Water filters checked/clean" },
+        { label: "Icemaker off/trays clean" },
+        { label: "Gasket clean/no tears" },
+        { label: "Drain working" },
+        { label: "Temperature" },
+        { label: "Handles secure" },
+        { label: "Light bulb clean/working" },
+        { label: "Rails/bins/doors in place" }
+      ]
+    },
+    { id: "bathroom1", title: "Bathroom 1", items: bathroomItems() },
+    { id: "bathroom2", title: "Bathroom 2", items: bathroomItems() }
+  ];
+
+  SECTIONS.forEach(function (sec) {
+    sec.items.forEach(function (it) {
+      it.level = it.level || 0;
+      it.id = sec.id + "-" + slug(it.label);
+    });
+  });
+
+  var DRAFT_KEY = "mrChecklist.draft.v1"; // local-only safety net, not shared
+
+  function freshState() {
+    var sections = {};
+    SECTIONS.forEach(function (sec) {
+      var items = {};
+      sec.items.forEach(function (it) { items[it.id] = { replace: false, repair: false }; });
+      sections[sec.id] = { note: "", photos: [], items: items };
+    });
+    var appliances = {};
+    APPLIANCES.forEach(function (name) { appliances[name] = { make: "", model: "", serial: "", year: "", notes: "" }; });
+    return {
+      header: { building: "", unit: "", property: "", inAppFolio: false, completedDate: "" },
+      sections: sections,
+      appliances: appliances
+    };
+  }
+
+  function loadLocalDraft() {
+    try {
+      var raw = localStorage.getItem(DRAFT_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveLocalDraft() {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  var state = Object.assign(freshState(), loadLocalDraft());
+  var currentRecordId = null; // set when editing a previously-saved shared record
+  var saveTimer = null;
+
+  function scheduleLocalAutosave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveLocalDraft, 400);
+  }
+
+  function compressImage(file, maxDim, quality) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onerror = function () { reject(new Error("read failed")); };
+      reader.onload = function () {
+        var img = new Image();
+        img.onerror = function () { reject(new Error("decode failed")); };
+        img.onload = function () {
+          var w = img.width, h = img.height;
+          if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+          var canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function showBanner(msg, type) {
+    var el = document.getElementById("statusBanner");
+    el.textContent = msg;
+    el.className = "status-banner show " + type;
+    setTimeout(function () { el.classList.remove("show"); }, 3200);
+  }
+
+  // ---------- API helpers ----------
+
+  // Apps Script web apps can't handle CORS preflight requests, so all
+  // writes go out as POST with a text/plain body (that content type is
+  // exempt from preflight) containing a JSON string that Code.gs parses.
+
+  function scriptConfigured() {
+    return SCRIPT_URL && SCRIPT_URL.indexOf("PASTE_YOUR") !== 0;
+  }
+
+  function apiList() {
+    if (!scriptConfigured()) return Promise.reject(new Error("not configured"));
+    return fetch(SCRIPT_URL + "?action=list").then(function (r) {
+      if (!r.ok) throw new Error("list failed");
+      return r.json();
+    });
+  }
+  function apiGet(id) {
+    return fetch(SCRIPT_URL + "?action=get&id=" + encodeURIComponent(id)).then(function (r) {
+      if (!r.ok) throw new Error("get failed");
+      return r.json();
+    });
+  }
+  function apiCreate(payload) {
+    return fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "create", payload: payload })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("create failed");
+      return r.json();
+    });
+  }
+  function apiUpdate(id, payload) {
+    return fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "update", id: id, payload: payload })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("update failed");
+      return r.json();
+    });
+  }
+  function apiDelete(id) {
+    return fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "delete", id: id })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("delete failed");
+      return r.json();
+    });
+  }
+  function apiUploadPhoto(dataUrl) {
+    return fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "uploadPhoto", dataUrl: dataUrl })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("upload failed");
+      return r.json();
+    });
+  }
+  function apiDeletePhoto(fileId) {
+    return fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "deletePhoto", fileId: fileId })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("delete photo failed");
+      return r.json();
+    });
+  }
+
+  // ---------- Rendering ----------
+
+  function renderLegend() {
+    var el = document.getElementById("legend");
+    el.innerHTML = STATUS_DEFS.map(function (s) {
+      return '<div class="legend-item"><span class="legend-swatch" style="background:' + s.color + '"></span><span class="legend-text">' + s.label + "</span></div>";
+    }).join("");
+  }
+
+  function chipHtml(sectionId, item, status) {
+    return STATUS_DEFS.map(function (s) {
+      var active = status[s.key];
+      var bg = active ? s.color : "#fff";
+      var fg = active ? "#fff" : s.color;
+      return '<button class="chip" data-action="toggle-status" data-section="' + sectionId + '" data-item="' + item.id + '" data-status="' + s.key +
+        '" style="background:' + bg + ";color:" + fg + ";border-color:" + s.color + '">' + s.label + "</button>";
+    }).join("");
+  }
+
+  function itemRowHtml(sectionId, item) {
+    var status = state.sections[sectionId].items[item.id];
+    return '<div class="item-row" style="padding-left:' + (8 + item.level * 18) + 'px" data-item-row="' + item.id + '">' +
+      '<span class="item-label' + (item.bold ? " bold" : "") + '">' + item.label + "</span>" +
+      '<div class="chip-row">' + chipHtml(sectionId, item, status) + "</div>" +
+      "</div>";
+  }
+
+  function photoThumbHtml(sectionId, photo) {
+    return '<div class="photo-thumb-wrap" data-photo-id="' + photo.id + '">' +
+      '<img src="' + photo.url + '" alt="" />' +
+      '<button class="photo-remove-btn" data-action="remove-photo" data-section="' + sectionId + '" data-photo="' + photo.id + '">✕</button>' +
+      "</div>";
+  }
+
+  function sectionHtml(sec) {
+    var s = state.sections[sec.id];
+    var done = sec.items.filter(function (it) { var st = s.items[it.id]; return st.replace || st.repair; }).length;
+    var photosHtml = s.photos.map(function (p) { return photoThumbHtml(sec.id, p); }).join("");
+    return (
+      '<div class="card">' +
+      '<button class="section-toggle" data-action="toggle-section" data-section="' + sec.id + '">' +
+      '<div class="section-toggle-left"><span class="chev" data-chev="' + sec.id + '">▸</span><span class="section-title">' + sec.title + "</span></div>" +
+      '<span class="section-count" data-count="' + sec.id + '">' + done + "/" + sec.items.length + "</span>" +
+      "</button>" +
+      '<div class="section-body" data-body="' + sec.id + '">' +
+      '<div class="note-wrap"><label class="note-label">Notes for this category</label>' +
+      '<textarea class="note-input" rows="2" data-note="' + sec.id + '" placeholder="Add any notes for this category…">' + s.note + "</textarea></div>" +
+      '<div class="photo-wrap"><div class="photo-header-row"><label class="note-label">Photos</label>' +
+      '<button class="add-photo-btn" data-action="add-photo" data-section="' + sec.id + '">📷 Add photo</button></div>' +
+      '<div class="photo-grid" data-photo-grid="' + sec.id + '">' + photosHtml + "</div>" +
+      '<input type="file" accept="image/*" capture="environment" multiple style="display:none" data-file-input="' + sec.id + '" />' +
+      "</div>" +
+      '<div class="item-divider"></div>' +
+      sec.items.map(function (it) { return itemRowHtml(sec.id, it); }).join("") +
+      "</div></div>"
+    );
+  }
+
+  function renderSections() {
+    document.getElementById("sectionsContainer").innerHTML = SECTIONS.map(sectionHtml).join("");
+  }
+
+  function applianceRowHtml(name) {
+    var a = state.appliances[name];
+    return (
+      '<div class="appliance-row">' +
+      '<div class="appliance-name">' + name + "</div>" +
+      '<div class="appliance-grid">' +
+      '<input class="appliance-input" placeholder="Make" data-appliance="' + name + '" data-afield="make" value="' + a.make + '" />' +
+      '<input class="appliance-input" placeholder="Model" data-appliance="' + name + '" data-afield="model" value="' + a.model + '" />' +
+      '<input class="appliance-input" placeholder="Serial #" data-appliance="' + name + '" data-afield="serial" value="' + a.serial + '" />' +
+      '<input class="appliance-input year" placeholder="Year" data-appliance="' + name + '" data-afield="year" value="' + a.year + '" />' +
+      "</div>" +
+      '<input class="appliance-notes-input" placeholder="Notes" data-appliance="' + name + '" data-afield="notes" value="' + a.notes + '" />' +
+      "</div>"
+    );
+  }
+
+  function renderAppliances() {
+    document.getElementById("appliancesContainer").innerHTML = APPLIANCES.map(applianceRowHtml).join("");
+  }
+
+  function totalAndDone() {
+    var total = 0, done = 0;
+    SECTIONS.forEach(function (sec) {
+      sec.items.forEach(function (it) {
+        total++;
+        var st = state.sections[sec.id].items[it.id];
+        if (st.replace || st.repair) done++;
+      });
+    });
+    return { total: total, done: done };
+  }
+
+  function updateProgress() {
+    var td = totalAndDone();
+    var pct = td.total ? Math.round((td.done / td.total) * 100) : 0;
+    document.getElementById("progressPct").textContent = pct + "%";
+    document.getElementById("progressFill").style.width = pct + "%";
+  }
+
+  function fillHeaderInputs() {
+    document.querySelectorAll("[data-field]").forEach(function (el) {
+      var f = el.getAttribute("data-field");
+      if (el.type === "checkbox") el.checked = !!state.header[f];
+      else el.value = state.header[f] || "";
+    });
+  }
+
+  function updateEditingBanner() {
+    var banner = document.getElementById("editingBanner");
+    var text = document.getElementById("editingText");
+    if (currentRecordId) {
+      text.textContent = "Editing a saved checklist — saving will update it for everyone.";
+      banner.style.display = "flex";
+    } else {
+      banner.style.display = "none";
+    }
+  }
+
+  function recordProgress(rec) {
+    var total = 0, done = 0;
+    var data = rec.data || rec;
+    Object.keys(data.sections || {}).forEach(function (sid) {
+      Object.keys(data.sections[sid].items || {}).forEach(function (iid) {
+        total++;
+        var st = data.sections[sid].items[iid];
+        if (st.replace || st.repair) done++;
+      });
+    });
+    return { total: total, done: done };
+  }
+
+  function renderHistory(records) {
+    var el = document.getElementById("historyContainer");
+    document.getElementById("recordCount").textContent = records.length;
+    if (records.length === 0) {
+      el.innerHTML = '<div class="empty-state">' +
+        '<p class="empty-state-text">No saved checklists yet.</p>' +
+        '<p class="empty-state-sub">Tap "Save checklist" on a unit to add it here for everyone.</p>' +
+        "</div>";
+      return;
+    }
+    el.innerHTML = records.map(function (rec) {
+      var prog = recordProgress(rec);
+      var dateStr = rec.updated_at ? new Date(rec.updated_at).toLocaleString() : "";
+      return (
+        '<div class="record-card">' +
+        '<div class="record-top"><div>' +
+        '<div class="record-title">' + (rec.building ? "Bldg " + rec.building : "Bldg —") + " · " + (rec.unit ? "Unit " + rec.unit : "Unit —") + "</div>" +
+        '<div class="record-sub">' + (rec.property || "No property set") + "</div>" +
+        '<div class="record-meta">Updated ' + dateStr + " · " + prog.done + "/" + prog.total + " items addressed</div>" +
+        "</div>" +
+        '<button class="delete-btn" data-action="delete-record" data-id="' + rec.id + '">🗑</button>' +
+        "</div>" +
+        '<button class="load-btn" data-action="open-record" data-id="' + rec.id + '">Open</button>' +
+        "</div>"
+      );
+    }).join("");
+  }
+
+  function refreshHistory() {
+    apiList().then(renderHistory).catch(function () {
+      showBanner("Couldn't reach the server to load saved checklists.", "error");
+    });
+  }
+
+  function renderForm() {
+    renderLegend();
+    fillHeaderInputs();
+    renderSections();
+    renderAppliances();
+    updateProgress();
+    updateEditingBanner();
+  }
+
+  // ---------- Event wiring ----------
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-action]");
+    if (!t) return;
+    var action = t.getAttribute("data-action");
+
+    if (action === "tab") {
+      var tab = t.getAttribute("data-tab");
+      document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.remove("active"); });
+      document.querySelector('.tab-btn[data-tab="' + tab + '"]').classList.add("active");
+      document.getElementById("formView").classList.toggle("active", tab === "form");
+      document.getElementById("historyView").classList.toggle("active", tab === "history");
+      if (tab === "history") {
+        if (scriptConfigured()) refreshHistory();
+        else showBanner("Connect this page to your Google Sheet first — see SETUP.md.", "error");
+      }
+    }
+
+    else if (action === "refresh-history") {
+      refreshHistory();
+    }
+
+    else if (action === "toggle-section") {
+      var sid = t.getAttribute("data-section");
+      var body = document.querySelector('[data-body="' + sid + '"]');
+      var chev = document.querySelector('[data-chev="' + sid + '"]');
+      var isOpen = body.classList.toggle("open");
+      chev.textContent = isOpen ? "▾" : "▸";
+    }
+
+    else if (action === "toggle-status") {
+      var sec = t.getAttribute("data-section");
+      var item = t.getAttribute("data-item");
+      var key = t.getAttribute("data-status");
+      var st = state.sections[sec].items[item];
+      st[key] = !st[key];
+      var def = STATUS_DEFS.filter(function (s) { return s.key === key; })[0];
+      t.style.background = st[key] ? def.color : "#fff";
+      t.style.color = st[key] ? "#fff" : def.color;
+      var doneCountEl = document.querySelector('[data-count="' + sec + '"]');
+      var secDef = SECTIONS.filter(function (s) { return s.id === sec; })[0];
+      var done = secDef.items.filter(function (it) { var s2 = state.sections[sec].items[it.id]; return s2.replace || s2.repair; }).length;
+      doneCountEl.textContent = done + "/" + secDef.items.length;
+      updateProgress();
+      scheduleLocalAutosave();
+    }
+
+    else if (action === "add-photo") {
+      document.querySelector('[data-file-input="' + t.getAttribute("data-section") + '"]').click();
+    }
+
+    else if (action === "remove-photo") {
+      var secId2 = t.getAttribute("data-section");
+      var photoId = t.getAttribute("data-photo");
+      state.sections[secId2].photos = state.sections[secId2].photos.filter(function (p) { return p.id !== photoId; });
+      var wrap = document.querySelector('[data-photo-id="' + photoId + '"]');
+      if (wrap) wrap.remove();
+      scheduleLocalAutosave();
+      apiDeletePhoto(photoId).catch(function () { /* file cleanup is best-effort */ });
+    }
+
+    else if (action === "save") {
+      if (!scriptConfigured()) {
+        showBanner("Connect this page to your Google Sheet first — see SETUP.md.", "error");
+        return;
+      }
+      var btn = document.getElementById("saveBtn");
+      btn.disabled = true;
+      var original = btn.innerHTML;
+      btn.innerHTML = "Saving…";
+      var promise = currentRecordId ? apiUpdate(currentRecordId, state) : apiCreate(state);
+      promise
+        .then(function (saved) {
+          currentRecordId = saved.id;
+          updateEditingBanner();
+          showBanner("Saved to the shared list.", "ok");
+        })
+        .catch(function () {
+          showBanner("Couldn't save — check your connection and try again.", "error");
+        })
+        .finally(function () {
+          btn.disabled = false;
+          btn.innerHTML = original;
+        });
+    }
+
+    else if (action === "new") {
+      if (!confirm("Start a new unit? This clears the current checklist on screen (already-saved units are unaffected).")) return;
+      state = freshState();
+      currentRecordId = null;
+      saveLocalDraft();
+      document.querySelectorAll(".section-body").forEach(function (b) { b.classList.remove("open"); });
+      document.querySelectorAll(".chev").forEach(function (c) { c.textContent = "▸"; });
+      renderForm();
+    }
+
+    else if (action === "open-record") {
+      var recId = t.getAttribute("data-id");
+      apiGet(recId)
+        .then(function (row) {
+          state = Object.assign(freshState(), row.data);
+          currentRecordId = row.id;
+          saveLocalDraft();
+          renderForm();
+          document.querySelector('.tab-btn[data-tab="form"]').click();
+        })
+        .catch(function () {
+          showBanner("Couldn't open that checklist.", "error");
+        });
+    }
+
+    else if (action === "delete-record") {
+      var delId = t.getAttribute("data-id");
+      if (!confirm("Delete this saved checklist for everyone? This can't be undone.")) return;
+      apiDelete(delId)
+        .then(function () {
+          if (currentRecordId === delId) currentRecordId = null;
+          refreshHistory();
+        })
+        .catch(function () {
+          showBanner("Couldn't delete that checklist.", "error");
+        });
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (t.hasAttribute("data-field")) {
+      var f = t.getAttribute("data-field");
+      state.header[f] = t.type === "checkbox" ? t.checked : t.value;
+      scheduleLocalAutosave();
+    } else if (t.hasAttribute("data-note")) {
+      state.sections[t.getAttribute("data-note")].note = t.value;
+      scheduleLocalAutosave();
+    } else if (t.hasAttribute("data-appliance")) {
+      var name = t.getAttribute("data-appliance");
+      var field = t.getAttribute("data-afield");
+      state.appliances[name][field] = t.value;
+      scheduleLocalAutosave();
+    }
+  });
+
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.hasAttribute("data-field") && t.type === "checkbox") {
+      state.header[t.getAttribute("data-field")] = t.checked;
+      scheduleLocalAutosave();
+    }
+    if (t.hasAttribute("data-file-input")) {
+      var sectionId = t.getAttribute("data-file-input");
+      var files = Array.prototype.slice.call(t.files || []);
+      if (!files.length) return;
+      if (!scriptConfigured()) {
+        showBanner("Connect this page to your Google Sheet first (see SETUP.md) before adding photos.", "error");
+        t.value = "";
+        return;
+      }
+      var addBtn = document.querySelector('.add-photo-btn[data-section="' + sectionId + '"]');
+      var originalBtnText = addBtn ? addBtn.innerHTML : "";
+      if (addBtn) { addBtn.disabled = true; addBtn.innerHTML = "Uploading…"; }
+      Promise.all(files.map(function (f) { return compressImage(f, 900, 0.65); }))
+        .then(function (dataUrls) {
+          return dataUrls.reduce(function (chain, dataUrl) {
+            return chain.then(function () {
+              return apiUploadPhoto(dataUrl).then(function (result) {
+                if (result.error) throw new Error(result.error);
+                var photo = { id: result.fileId, url: result.url };
+                state.sections[sectionId].photos.push(photo);
+                var grid = document.querySelector('[data-photo-grid="' + sectionId + '"]');
+                grid.insertAdjacentHTML("beforeend", photoThumbHtml(sectionId, photo));
+              });
+            });
+          }, Promise.resolve());
+        })
+        .then(function () { scheduleLocalAutosave(); })
+        .catch(function () {
+          showBanner("Couldn't upload one of those photos.", "error");
+        })
+        .finally(function () {
+          if (addBtn) { addBtn.disabled = false; addBtn.innerHTML = originalBtnText; }
+        });
+      t.value = "";
+    }
+  });
+
+  renderForm();
+  if (!scriptConfigured()) {
+    var el = document.getElementById("statusBanner");
+    el.textContent = "This page isn't connected to a Google Sheet yet — open index.html in a text editor and paste your Apps Script Web App URL into SCRIPT_URL near the top of the <script> section. See SETUP.md.";
+    el.className = "status-banner show error";
+  } else {
+    refreshHistory();
+  }
+})();
+</script>
+</body>
+</html>
